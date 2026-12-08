@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Layout from '../components/Layout.jsx';
 import Pesan from '../components/Pesan.jsx';
-import { getMembers, updateMember, deleteMember, pesanError } from '../api.js';
+import { getMembers, getMemberStats, updateMember, deleteMember, pesanError } from '../api.js';
 
 const TOPIK = [
   'Stres / Kecemasan',
@@ -16,13 +16,19 @@ const formatTanggal = (iso) => iso.slice(0, 10).split('-').reverse().join('-');
 
 export default function Member() {
   const [members, setMembers] = useState([]);
+  const [stats, setStats] = useState(null);
   const [memuat, setMemuat] = useState(true);
   const [pesan, setPesan] = useState(null); // { jenis, isi }
   const [ubah, setUbah] = useState(null); // data form ubah, null = tertutup
 
   async function muat() {
     try {
-      setMembers(await getMembers());
+      const [daftar, ringkasan] = await Promise.all([
+        getMembers(),
+        getMemberStats().catch(() => null),
+      ]);
+      setMembers(daftar);
+      setStats(ringkasan);
     } catch (err) {
       setPesan({ jenis: 'galat', isi: pesanError(err) });
     } finally {
@@ -75,6 +81,17 @@ export default function Member() {
   return (
     <Layout title="Member">
       <h2>Daftar Member</h2>
+      {stats && (
+        <div className="pesan sukses" style={{ marginBottom: 14 }}>
+          <strong>Statistik Member (PostgreSQL):</strong> Total <b>{stats.total}</b> member
+          {stats.perTopik?.length > 0 && (
+            <span>
+              {' '}&mdash;{' '}
+              {stats.perTopik.map((t) => `${t.topik} (${t.jumlah})`).join(', ')}
+            </span>
+          )}
+        </div>
+      )}
       {pesan && <Pesan jenis={pesan.jenis} isi={pesan.isi} />}
 
       <div className="scroll">

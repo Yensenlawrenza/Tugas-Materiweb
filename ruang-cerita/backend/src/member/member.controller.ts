@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { MemberService } from './member.service';
 import { CreateMemberDto } from './dto/create-member.dto';
@@ -25,6 +26,11 @@ export class MemberController {
   @Get()
   findAll() {
     return this.memberService.findAll();
+  }
+
+  @Get('stats')
+  getStats(@Query('topik') topik?: string) {
+    return this.memberService.getStats(topik);
   }
 
   @Get(':id')

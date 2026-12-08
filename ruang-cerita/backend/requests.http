@@ -3,6 +3,9 @@
 ### 1. GET semua member
 GET {{host}}/member
 
+### 1b. GET statistik member (opsional query ?topik=...)
+GET {{host}}/member/stats
+
 ### 2. GET satu member
 GET {{host}}/member/1
 
@@ -11,8 +14,8 @@ POST {{host}}/member
 Content-Type: application/json
 
 {
-  "nik": "3201010101010099",
-  "nama": "Budi Santoso",
+  "nik": "3201010101010088",
+  "nama": "Siti Aminah",
   "tempatLahir": "Bandung",
   "tanggalLahir": "2000-05-10",
   "jenisKelamin": "L",
@@ -34,7 +37,7 @@ Content-Type: application/json
 }
 
 ### 4. PATCH ubah sebagian data
-PATCH {{host}}/member/6
+PATCH {{host}}/member/1
 Content-Type: application/json
 
 {
@@ -43,7 +46,7 @@ Content-Type: application/json
 }
 
 ### 5. DELETE hapus member
-DELETE {{host}}/member/6
+DELETE {{host}}/member/2
 
 ### ---------- SKENARIO ERROR ----------
 

@@ -18,6 +18,7 @@ async function request(path, options = {}) {
 }
 
 export const getMembers = () => request('/member');
+export const getMemberStats = () => request('/member/stats');
 export const createMember = (body) =>
   request('/member', { method: 'POST', body: JSON.stringify(body) });
 export const updateMember = (id, body) =>

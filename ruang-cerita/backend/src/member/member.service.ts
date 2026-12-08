@@ -3,53 +3,38 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
-import { Member } from './entities/member.entity';
 
 @Injectable()
 export class MemberService {
-  // Penyimpanan sementara di memori. Data awal sama dengan tabel di member.html
-  private members: Member[] = [
-    this.seed(1, '3201010101010001', 'Yensen', 'Medan', '2006-11-14', 'P', 'Mahasiswa', 'Stres / Kecemasan', '081234567801'),
-    this.seed(2, '3201010101010002', 'Naia', 'Purbalingga', '2006-07-06', 'L', 'Karyawan', 'Karier / Sekolah', '081234567802'),
-    this.seed(3, '3201010101010003', 'Cia', 'Jakarta', '2005-04-21', 'P', 'Guru', 'Hubungan / Keluarga', '081234567803'),
-    this.seed(4, '3201010101010004', 'Pak Amruh', 'Surabaya', '1987-01-30', 'L', 'Dosen', 'Kesedihan / Depresi', '081234567804'),
-    this.seed(5, '3201010101010005', 'Pak Abed', 'Kalimantan', '1995-08-17', 'P', 'Dosen', 'Lainnya', '081234567805'),
-  ];
-  private nextId = 6;
+  constructor(private readonly prisma: PrismaService) {}
 
-  private seed(
-    id: number, nik: string, nama: string, tempatLahir: string,
-    tanggalLahir: string, jenisKelamin: 'L' | 'P', pekerjaan: string,
-    topik: string, noHp: string,
-  ): Member {
-    return {
-      id, nik, nama, tempatLahir, tanggalLahir, jenisKelamin,
-      golonganDarah: '-', alamat: '-', rt: '0', rw: '0', kelurahan: '-',
-      kecamatan: '-', agama: 'Islam', statusPerkawinan: 'Belum Kawin',
-      pekerjaan, kewarganegaraan: 'WNI', noHp,
-      email: `${nama.toLowerCase().replace(/\s/g, '')}@mail.com`,
-      topik, setuju: true, dibuatPada: new Date(),
-    };
-  }
-
-  create(dto: CreateMemberDto): Member {
+  async create(dto: CreateMemberDto) {
     // Skenario error 1: NIK sudah terdaftar -> 409 Conflict
-    if (this.members.some((m) => m.nik === dto.nik)) {
+    const existing = await this.prisma.member.findUnique({
+      where: { nik: dto.nik },
+    });
+    if (existing) {
       throw new ConflictException(`NIK ${dto.nik} sudah terdaftar sebagai member`);
     }
-    const baru: Member = { id: this.nextId++, ...dto, dibuatPada: new Date() };
-    this.members.push(baru);
-    return baru;
+
+    return this.prisma.member.create({
+      data: dto,
+    });
   }
 
-  findAll(): Member[] {
-    return this.members;
+  async findAll() {
+    return this.prisma.member.findMany({
+      orderBy: { id: 'asc' },
+    });
   }
 
-  findOne(id: number): Member {
-    const member = this.members.find((m) => m.id === id);
+  async findOne(id: number) {
+    const member = await this.prisma.member.findUnique({
+      where: { id },
+    });
     // Skenario error 2: member tidak ditemukan -> 404 Not Found
     if (!member) {
       throw new NotFoundException(`Member dengan id ${id} tidak ditemukan`);
@@ -57,19 +42,63 @@ export class MemberService {
     return member;
   }
 
-  update(id: number, dto: UpdateMemberDto): Member {
-    const member = this.findOne(id);
+  async update(id: number, dto: UpdateMemberDto) {
+    await this.findOne(id);
     // Jika NIK diubah, pastikan tidak bentrok dengan member lain
-    if (dto.nik && this.members.some((m) => m.nik === dto.nik && m.id !== id)) {
-      throw new ConflictException(`NIK ${dto.nik} sudah dipakai member lain`);
+    if (dto.nik) {
+      const duplicate = await this.prisma.member.findFirst({
+        where: {
+          nik: dto.nik,
+          NOT: { id },
+        },
+      });
+      if (duplicate) {
+        throw new ConflictException(`NIK ${dto.nik} sudah dipakai member lain`);
+      }
     }
-    Object.assign(member, dto);
-    return member;
+
+    return this.prisma.member.update({
+      where: { id },
+      data: dto,
+    });
   }
 
-  remove(id: number): { message: string } {
-    const member = this.findOne(id);
-    this.members = this.members.filter((m) => m.id !== member.id);
+  async remove(id: number) {
+    const member = await this.findOne(id);
+    await this.prisma.member.delete({
+      where: { id },
+    });
     return { message: `Member ${member.nama} berhasil dihapus` };
+  }
+
+  async getStats(topik?: string) {
+    const where = topik ? { topik } : undefined;
+    const [total, perTopik, perJenisKelamin] = await Promise.all([
+      this.prisma.member.count({ where }),
+      this.prisma.member.groupBy({
+        by: ['topik'],
+        where,
+        _count: { _all: true },
+        orderBy: { topik: 'asc' },
+      }),
+      this.prisma.member.groupBy({
+        by: ['jenisKelamin'],
+        where,
+        _count: { _all: true },
+        orderBy: { jenisKelamin: 'asc' },
+      }),
+    ]);
+
+    return {
+      total,
+      perTopik: perTopik.map((item) => ({
+        topik: item.topik,
+        jumlah: item._count._all,
+      })),
+      perJenisKelamin: perJenisKelamin.map((item) => ({
+        jenisKelamin: item.jenisKelamin,
+        jumlah: item._count._all,
+      })),
+    };
   }
 }
