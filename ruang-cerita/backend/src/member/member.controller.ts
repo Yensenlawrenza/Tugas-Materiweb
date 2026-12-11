@@ -8,14 +8,16 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { MemberService } from './member.service';
 import { CreateMemberDto } from './dto/create-member.dto';
 import { UpdateMemberDto } from './dto/update-member.dto';
 
+@UseGuards(JwtAuthGuard)
 @Controller('member')
 export class MemberController {
-  // Dependency Injection lewat constructor (tidak ada `new MemberService()`)
   constructor(private readonly memberService: MemberService) {}
 
   @Post()

@@ -90,3 +90,27 @@ Content-Type: application/json
   "noHp": "12345",
   "setuju": false
 }
+
+### ---------- AUTH & KEAMANAN ----------
+
+### 9. Register User Baru
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "nama": "Yensen Admin",
+  "email": "yensen@ruangcerita.com",
+  "password": "password123"
+}
+
+### 10. Login User
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "yensen@ruangcerita.com",
+  "password": "password123"
+}
+
+### 11. Akses Member Tanpa Token
+GET {{host}}/member

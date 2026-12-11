@@ -5,11 +5,13 @@ import Galeri from './pages/Galeri.jsx';
 import Member from './pages/Member.jsx';
 import Konsultasi from './pages/Konsultasi.jsx';
 import Artikel from './pages/Artikel.jsx';
+import Login from './pages/login.jsx';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Beranda />} />
+      <Route path="/login" element={<Login />} />
       <Route path="/pendaftaran" element={<Pendaftaran />} />
       <Route path="/galeri" element={<Galeri />} />
       <Route path="/member" element={<Member />} />
